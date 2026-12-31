@@ -1,4 +1,4 @@
-const CACHE_NAME = "emb-mgr-v6-8";
+const CACHE_NAME = "emb-mgr-v6-8-auto-cfg";
 const ASSETS = ["./", "./index.html", "./manifest.json", "./icon-192.png", "./icon-512.png"];
 
 self.addEventListener("install", e => {
