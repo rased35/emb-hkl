@@ -1,0 +1,891 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Embroidery Issue & Receive (Supabase Cloud)</title>
+  <style>
+    * { box-sizing: border-box; font-family: "Segoe UI", Arial, sans-serif; }
+    body { margin: 0; background: #f4f6f8; color: #0f172a; }
+    .brand-bar {
+      background: #333e4f;
+      color: #fff;
+      padding: 8px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      border-bottom: 1px solid #1e293b;
+    }
+    .brand-bar img {
+      height: 44px;
+      width: auto;
+      display: block;
+    }
+    header {
+      background: #0f172a; color: #fff; padding: 14px 20px;
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;
+    }
+    header h1 { margin: 0; font-size: 18px; }
+    .badge { font-size: 12px; padding: 4px 10px; border-radius: 999px; background: #334155; }
+    .badge.ok { background: #15803d; }
+    .badge.lock { background: #d97706; }
+    .container { max-width: 1220px; margin: 16px auto; padding: 0 12px; }
+    .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 16px; }
+    .card { background: #fff; padding: 14px; border-radius: 10px; border-left: 4px solid #2563eb; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+    .card.green { border-color: #16a34a; }
+    .card.red { border-color: #dc2626; }
+    .card.amber { border-color: #d97706; }
+    .card .label { font-size: 12px; color: #64748b; }
+    .card .value { font-size: 22px; font-weight: 700; margin-top: 4px; }
+    .tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+    .tab-btn { padding: 9px 14px; border: 1px solid #cbd5e1; background: #fff; border-radius: 8px; cursor: pointer; font-weight: 600; }
+    .tab-btn.active { background: #2563eb; color: #fff; border-color: #2563eb; }
+    .panel { display: none; background: #fff; padding: 16px; border-radius: 10px; box-shadow: 0 1px 3px rgba(0,0,0,.08); margin-bottom: 18px; }
+    .panel.active { display: block; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 10px; margin-bottom: 12px; }
+    label { display: block; font-size: 12px; font-weight: 600; margin-bottom: 4px; color: #475569; }
+    input { width: 100%; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 14px; }
+    table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 13px; }
+    th, td { border: 1px solid #e2e8f0; padding: 7px 8px; text-align: left; }
+    th { background: #f8fafc; }
+    .style-block { margin-bottom: 18px; border: 1px solid #cbd5e1; border-radius: 8px; overflow: hidden; background: #fff; }
+    .style-banner {
+      background: #f8fafc;
+      padding: 9px 12px;
+      font-weight: 700;
+      color: #0f172a;
+      border-bottom: 1px solid #cbd5e1;
+      font-size: 13px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .style-block table { margin-top: 0; border: none; }
+    .style-block th, .style-block td { border-left: none; border-right: none; }
+    .row-recv td { background: #fcfcfd; }
+    .btn { padding: 8px 13px; border: none; border-radius: 6px; cursor: pointer; font-weight: 600; font-size: 13px; }
+    .btn-sm { padding: 4px 9px; font-size: 12px; }
+    .btn-primary { background: #2563eb; color: #fff; }
+    .btn-success { background: #16a34a; color: #fff; }
+    .btn-warning { background: #d97706; color: #fff; }
+    .btn-danger { background: #dc2626; color: #fff; padding: 4px 8px; font-size: 12px; }
+    .btn-outline { background: #fff; color: #0f172a; border: 1px solid #cbd5e1; }
+    .actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 12px; }
+    .table-wrap { overflow-x: auto; }
+    .admin-only { display: none; }
+    body.is-admin .admin-only { display: initial; }
+    body.is-admin button.admin-only { display: inline-block; }
+    body.is-admin th.admin-only, body.is-admin td.admin-only { display: table-cell; }
+
+    @media print {
+      header, .brand-bar, .tabs, .no-print, .btn-danger, .admin-only, .cards { display: none !important; }
+      body { background: #fff; }
+      .container { max-width: 100%; margin: 0; padding: 0; }
+      .panel { box-shadow: none; padding: 0; }
+      .style-block { break-inside: avoid; page-break-inside: avoid; border-color: #94a3b8; }
+      .style-banner { background: #f8fafc !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    }
+  </style>
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#0f172a" />
+</head>
+<body>
+  <div class="brand-bar">
+    <img id="topLogo" src="data:image/png;base64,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" alt="Hydroxide Knitwear Ltd Logo" />
+  </div>
+  <header>
+    <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+      <h1>Embroidery Issue & Receive Manager</h1>
+      <span id="modeBadge" class="badge">Local Mode</span>
+      <span id="authBadge" class="badge lock">View Only</span>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+      <button id="loginBtn" class="btn btn-warning" onclick="toggleAuth()">Admin Login</button>
+      <button class="btn btn-outline" onclick="syncAll()">Refresh</button>
+      <button class="btn btn-outline" onclick="window.print()">Print</button>
+    </div>
+  </header>
+
+  <div class="container">
+    <div class="cards">
+      <div class="card"><div class="label">মোট পাঠানো</div><div class="value" id="stIss">0</div></div>
+      <div class="card green"><div class="label">মোট রিসিভ</div><div class="value" id="stRcv">0</div></div>
+      <div class="card red"><div class="label">মোট রিজেক্ট</div><div class="value" id="stRej">0</div></div>
+      <div class="card amber"><div class="label">বাকি / ব্যালেন্স</div><div class="value" id="stBal">0</div></div>
+    </div>
+
+    <div class="tabs">
+      <button class="tab-btn active" id="btn-summary" onclick="openTab('summary', this)">Summary</button>
+      <button class="tab-btn" id="btn-records" onclick="openTab('records', this)">Records</button>
+      <button class="tab-btn" id="btn-challans" onclick="openTab('challans', this)">চালান</button>
+      <button class="tab-btn admin-only" id="btn-issue" onclick="openTab('issue', this)">Issue (পাঠানো)</button>
+      <button class="tab-btn admin-only" id="btn-receive" onclick="openTab('receive', this)">Receive (রিসিভ)</button>
+      <button class="tab-btn admin-only" id="btn-config" onclick="openTab('config', this)">Cloud Config</button>
+    </div>
+
+    <section id="tab-summary" class="panel active">
+      <h3>Party-wise Summary</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Factory</th><th>Issued</th><th>Received</th><th>Reject</th><th>Balance</th></tr></thead>
+          <tbody id="partySum"></tbody>
+        </table>
+      </div>
+      <h3 style="margin-top:18px;">Style-wise Summary</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Style</th><th>Issued</th><th>Received</th><th>Reject</th><th>Balance</th></tr></thead>
+          <tbody id="styleSum"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="tab-records" class="panel">
+      <div class="grid no-print">
+        <div><label>সার্চ</label><input type="text" id="qSearch" oninput="renderRecords()" placeholder="চালান / ফ্যাক্টরি / স্টাইল"></div>
+        <div><label>তারিখ</label><input type="date" id="qDate" oninput="renderRecords()"></div>
+        <div class="actions" style="margin-top:20px;">
+          <button class="btn btn-primary" onclick="exportCSV()">Export CSV</button>
+        </div>
+      </div>
+      <div id="recContainer"></div>
+    </section>
+
+    <section id="tab-challans" class="panel">
+      <div class="grid no-print">
+        <div><label>সার্চ (চালান / ফ্যাক্টরি / স্টাইল)</label><input type="text" id="chSearch" oninput="renderChallans()" placeholder="চালান নম্বর / ফ্যাক্টরি / স্টাইল"></div>
+        <div><label>তারিখ অনুযায়ী ফিল্টার</label><input type="date" id="chDate" oninput="renderChallans()"></div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>তারিখ</th>
+              <th>চালান নম্বর</th>
+              <th>Factory</th>
+              <th>Styles</th>
+              <th>মোট Qty</th>
+              <th>মোট Bag</th>
+              <th class="no-print">Print</th>
+            </tr>
+          </thead>
+          <tbody id="challanListBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="tab-issue" class="panel">
+      <h3>নতুন Issue / চালান</h3>
+      <div class="grid">
+        <div><label>তারিখ</label><input type="date" id="issDate"></div>
+        <div><label>চালান নম্বর</label><input type="text" id="issChallan" placeholder="CH-101"></div>
+        <div><label>Embroidery ফ্যাক্টরি</label><input type="text" id="issFactory" list="dlFactories" placeholder="ফ্যাক্টরির নাম"></div>
+        <div><label>স্টাইল / অর্ডার</label><input type="text" id="issStyle" list="dlStyles" placeholder="Style No"></div>
+        <div><label>গেটপাস নম্বর</label><input type="text" id="issGatePass" placeholder="GP-01"></div>
+        <div><label>নোট</label><input type="text" id="issNote" placeholder="ঐচ্ছিক"></div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Color</th><th>Size</th><th>Qty</th><th>Bag</th><th>Unit</th><th class="no-print">Action</th></tr></thead>
+          <tbody id="issRows"></tbody>
+        </table>
+      </div>
+      <div class="actions">
+        <button class="btn btn-outline" onclick="addIssRow()">+ সারি যোগ</button>
+        <button class="btn btn-primary" onclick="saveIssue()">Save Issue</button>
+        <span id="issMsg"></span>
+      </div>
+    </section>
+
+    <section id="tab-receive" class="panel">
+      <h3>নতুন Receive (ম্যানুয়াল চালান ও ফ্যাক্টরি)</h3>
+      <div class="grid">
+        <div><label>তারিখ</label><input type="date" id="rcvDate"></div>
+        <div><label>রিসিভ চালান নম্বর</label><input type="text" id="rcvChallan" placeholder="RCV-201"></div>
+        <div><label>পাঠানোর চালান নম্বর</label><input type="text" id="rcvIssChallan" list="dlChallans" placeholder="ঐচ্ছিক"></div>
+        <div><label>Embroidery ফ্যাক্টরি</label><input type="text" id="rcvFactory" list="dlFactories" placeholder="ফ্যাক্টরির নাম"></div>
+        <div><label>স্টাইল / অর্ডার</label><input type="text" id="rcvStyle" list="dlStyles" placeholder="Style No"></div>
+        <div><label>নোট</label><input type="text" id="rcvNote" placeholder="ঐচ্ছিক"></div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Color</th><th>Size</th><th>Received Qty</th><th>Reject Qty</th><th class="no-print">Action</th></tr></thead>
+          <tbody id="rcvRows"></tbody>
+        </table>
+      </div>
+      <div class="actions">
+        <button class="btn btn-outline" onclick="addRcvRow()">+ সারি যোগ</button>
+        <button class="btn btn-success" onclick="saveReceive()">Save Receive</button>
+        <span id="rcvMsg"></span>
+      </div>
+    </section>
+
+    <section id="tab-config" class="panel">
+      <h3>Supabase Cloud Settings</h3>
+      <div class="grid">
+        <div><label>Supabase Project URL</label><input type="text" id="sbUrl" placeholder="https://xxxx.supabase.co"></div>
+        <div><label>Supabase anon public key</label><input type="text" id="sbKey" placeholder="eyJ..."></div>
+      </div>
+      <div class="actions">
+        <button class="btn btn-primary" onclick="saveConfig()">Save & Connect</button>
+        <button class="btn btn-outline" onclick="clearConfig()">Use Local Mode</button>
+        <span id="cfgMsg"></span>
+      </div>
+    </section>
+  </div>
+
+  <datalist id="dlFactories"></datalist>
+  <datalist id="dlStyles"></datalist>
+  <datalist id="dlChallans"></datalist>
+
+  <script>
+    // এখানে আপনার পছন্দের পাসওয়ার্ড সেট করুন
+    const ADMIN_PASSWORD = "1234";
+
+    const DEFAULT_CONFIG = { url: "", key: "" };
+    const LOCAL_KEY = "emb_sb_local_v1";
+    const CFG_KEY = "emb_sb_cfg_v1";
+    const LOGO_SRC = document.getElementById("topLogo").src;
+
+    let state = { issues: [], receives: [] };
+    let isAdmin = false;
+
+    const today = () => new Date().toISOString().slice(0, 10);
+    document.getElementById("issDate").value = today();
+    document.getElementById("rcvDate").value = today();
+
+    function esc(v) {
+      return String(v ?? "").replace(/[&<>"']/g, m => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[m]));
+    }
+
+    function toggleAuth() {
+      if (isAdmin) {
+        isAdmin = false;
+        applyAuthUI();
+        openTab("summary", document.getElementById("btn-summary"));
+      } else {
+        const pin = prompt("এন্ট্রি বা ডিলিট করার জন্য Admin পাসওয়ার্ড দিন:");
+        if (pin === null) return;
+        if (pin === ADMIN_PASSWORD) {
+          isAdmin = true;
+          applyAuthUI();
+        } else {
+          alert("ভুল পাসওয়ার্ড! আপনি শুধু View Only মোডে দেখতে পারবেন।");
+        }
+      }
+    }
+
+    function applyAuthUI() {
+      document.body.classList.toggle("is-admin", isAdmin);
+      const badge = document.getElementById("authBadge");
+      const btn = document.getElementById("loginBtn");
+      if (isAdmin) {
+        badge.textContent = "Admin Mode";
+        badge.className = "badge ok";
+        btn.textContent = "Logout (Lock)";
+        btn.className = "btn btn-outline";
+      } else {
+        badge.textContent = "View Only";
+        badge.className = "badge lock";
+        btn.textContent = "Admin Login";
+        btn.className = "btn btn-warning";
+      }
+      renderRecords();
+      renderChallans();
+    }
+
+    function getConfig() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(CFG_KEY) || "{}");
+        return { url: (saved.url || DEFAULT_CONFIG.url || "").trim().replace(/\/+$/, ""), key: (saved.key || DEFAULT_CONFIG.key || "").trim() };
+      } catch { return DEFAULT_CONFIG; }
+    }
+
+    function isCloud() {
+      const c = getConfig();
+      return Boolean(c.url && c.key);
+    }
+
+    function saveConfig() {
+      if (!isAdmin) return alert("অনুগ্রহ করে আগে Admin Login করুন।");
+      const url = document.getElementById("sbUrl").value.trim().replace(/\/+$/, "");
+      const key = document.getElementById("sbKey").value.trim();
+      localStorage.setItem(CFG_KEY, JSON.stringify({ url, key }));
+      document.getElementById("cfgMsg").textContent = "সেভ হয়েছে";
+      syncAll();
+    }
+
+    function clearConfig() {
+      if (!isAdmin) return alert("অনুগ্রহ করে আগে Admin Login করুন।");
+      localStorage.removeItem(CFG_KEY);
+      document.getElementById("sbUrl").value = "";
+      document.getElementById("sbKey").value = "";
+      document.getElementById("cfgMsg").textContent = "Local Mode চালু হয়েছে";
+      syncAll();
+    }
+
+    function openTab(name, btn) {
+      if (["issue", "receive", "config"].includes(name) && !isAdmin) {
+        return alert("এই অপশনটি ব্যবহার করতে Admin Login করুন।");
+      }
+      document.querySelectorAll(".panel").forEach(p => p.classList.remove("active"));
+      document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+      document.getElementById("tab-" + name).classList.add("active");
+      btn.classList.add("active");
+    }
+
+    function addIssRow() {
+      const tr = document.createElement("tr");
+      tr.innerHTML = `<td><input class="c" placeholder="Color"></td><td><input class="s" placeholder="Size"></td><td><input type="number" class="q" min="0" placeholder="0"></td><td><input type="number" class="b" min="0" placeholder="0"></td><td><input type="text" class="u" placeholder="Unit"></td><td class="no-print"><button class="btn btn-danger" onclick="this.closest('tr').remove()">X</button></td>`;
+      document.getElementById("issRows").appendChild(tr);
+    }
+
+    function addRcvRow() {
+      const tr = document.createElement("tr");
+      tr.innerHTML = `<td><input class="c" placeholder="Color"></td><td><input class="s" placeholder="Size"></td><td><input type="number" class="rq" min="0" placeholder="0"></td><td><input type="number" class="rj" min="0" placeholder="0"></td><td class="no-print"><button class="btn btn-danger" onclick="this.closest('tr').remove()">X</button></td>`;
+      document.getElementById("rcvRows").appendChild(tr);
+    }
+
+    addIssRow();
+    addRcvRow();
+
+    async function sbReq(path, method = "GET", body = null) {
+      const c = getConfig();
+      const res = await fetch(`${c.url}/rest/v1/${path}`, {
+        method,
+        headers: {
+          apikey: c.key,
+          Authorization: `Bearer ${c.key}`,
+          "Content-Type": "application/json",
+          Prefer: "return=representation"
+        },
+        body: body ? JSON.stringify(body) : null
+      });
+      if (!res.ok) throw new Error(await res.text());
+      return method === "DELETE" ? null : res.json();
+    }
+
+    async function syncAll() {
+      const cfg = getConfig();
+      document.getElementById("sbUrl").value = cfg.url;
+      document.getElementById("sbKey").value = cfg.key;
+      const badge = document.getElementById("modeBadge");
+
+      if (isCloud()) {
+        badge.textContent = "Supabase Connected";
+        badge.classList.add("ok");
+        try {
+          const [issues, receives] = await Promise.all([
+            sbReq("embroidery_issues?order=created_at.desc"),
+            sbReq("embroidery_receives?order=created_at.desc")
+          ]);
+          state = { issues: issues || [], receives: receives || [] };
+        } catch (e) {
+          alert("Cloud load error: " + e.message);
+        }
+      } else {
+        badge.textContent = "Local Mode";
+        badge.classList.remove("ok");
+        state = JSON.parse(localStorage.getItem(LOCAL_KEY) || '{"issues":[],"receives":[]}');
+      }
+      renderAll();
+    }
+
+    async function saveIssue() {
+      if (!isAdmin) return alert("এন্ট্রি করতে Admin Login করুন।");
+      const items = [...document.querySelectorAll("#issRows tr")].map(tr => ({
+        color: tr.querySelector(".c").value.trim(),
+        size_name: tr.querySelector(".s").value.trim(),
+        qty: Number(tr.querySelector(".q").value) || 0,
+        bag_qty: Number(tr.querySelector(".b").value) || 0,
+        unit: tr.querySelector(".u").value.trim()
+      })).filter(x => x.qty > 0 || x.bag_qty > 0);
+
+      const base = {
+        issue_date: document.getElementById("issDate").value || today(),
+        challan_no: document.getElementById("issChallan").value.trim(),
+        factory_name: document.getElementById("issFactory").value.trim(),
+        style_no: document.getElementById("issStyle").value.trim(),
+        gate_pass: document.getElementById("issGatePass").value.trim(),
+        note: document.getElementById("issNote").value.trim()
+      };
+      if (!base.challan_no || !base.factory_name || !items.length) return alert("চালান নম্বর, ফ্যাক্টরি এবং Qty দিন।");
+
+      const rows = items.map((it, i) => ({ id: `ISS-${Date.now()}-${i}`, ...base, ...it }));
+      localStorage.setItem("emb_bags_v1", JSON.stringify({
+        ...(JSON.parse(localStorage.getItem("emb_bags_v1") || "{}")),
+        ...Object.fromEntries(rows.map(r => [r.id, r.bag_qty || 0]))
+      }));
+      localStorage.setItem("emb_units_v1", JSON.stringify({
+        ...(JSON.parse(localStorage.getItem("emb_units_v1") || "{}")),
+        ...Object.fromEntries(rows.map(r => [r.id, r.unit || ""]))
+      }));
+      if (isCloud()) {
+        try {
+          await sbReq("embroidery_issues", "POST", rows);
+        } catch (e) {
+          const msg = String(e.message || "");
+          if (msg.includes("bag_qty") || msg.includes("unit")) {
+            let fallbackRows = rows;
+            if (msg.includes("unit")) {
+              fallbackRows = fallbackRows.map(({ unit, ...rest }) => rest);
+            }
+            if (msg.includes("bag_qty")) {
+              fallbackRows = fallbackRows.map(({ bag_qty, ...rest }) => rest);
+            }
+            try {
+              await sbReq("embroidery_issues", "POST", fallbackRows);
+            } catch (e2) {
+              const msg2 = String(e2.message || "");
+              if (msg2.includes("bag_qty")) {
+                fallbackRows = fallbackRows.map(({ bag_qty, ...rest }) => rest);
+                await sbReq("embroidery_issues", "POST", fallbackRows);
+              } else {
+                throw e2;
+              }
+            }
+          } else {
+            throw e;
+          }
+        }
+      } else {
+        state.issues.unshift(...rows);
+        localStorage.setItem(LOCAL_KEY, JSON.stringify(state));
+      }
+      document.getElementById("issMsg").textContent = "সেভ হয়েছে";
+      document.getElementById("issChallan").value = "";
+      document.getElementById("issRows").innerHTML = ""; addIssRow();
+      syncAll();
+    }
+
+    async function saveReceive() {
+      if (!isAdmin) return alert("এন্ট্রি করতে Admin Login করুন।");
+      const items = [...document.querySelectorAll("#rcvRows tr")].map(tr => ({
+        color: tr.querySelector(".c").value.trim(),
+        size_name: tr.querySelector(".s").value.trim(),
+        recv_qty: Number(tr.querySelector(".rq").value) || 0,
+        rej_qty: Number(tr.querySelector(".rj").value) || 0
+      })).filter(x => x.recv_qty > 0 || x.rej_qty > 0);
+
+      const base = {
+        receive_date: document.getElementById("rcvDate").value || today(),
+        receive_challan_no: document.getElementById("rcvChallan").value.trim(),
+        issue_challan_no: document.getElementById("rcvIssChallan").value.trim(),
+        factory_name: document.getElementById("rcvFactory").value.trim(),
+        style_no: document.getElementById("rcvStyle").value.trim(),
+        note: document.getElementById("rcvNote").value.trim()
+      };
+      if (!base.factory_name || !items.length) return alert("ফ্যাক্টরি এবং Received/Reject Qty দিন।");
+
+      const rows = items.map((it, i) => ({ id: `RCV-${Date.now()}-${i}`, ...base, ...it }));
+      if (isCloud()) {
+        await sbReq("embroidery_receives", "POST", rows);
+      } else {
+        state.receives.unshift(...rows);
+        localStorage.setItem(LOCAL_KEY, JSON.stringify(state));
+      }
+      document.getElementById("rcvMsg").textContent = "সেভ হয়েছে";
+      document.getElementById("rcvChallan").value = "";
+      document.getElementById("rcvRows").innerHTML = ""; addRcvRow();
+      syncAll();
+    }
+
+    function openPrintWindow(title, bodyHtml) {
+      const w = window.open("", "_blank", "width=900,height=700");
+      if (!w) return alert("Pop-up ব্লক করা আছে! অনুগ্রহ করে ব্রাউজারে Pop-up allow করুন।");
+      w.document.write(`<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <title>${esc(title)}</title>
+  <style>
+    * { box-sizing: border-box; font-family: "Segoe UI", Arial, sans-serif; }
+    body { margin: 18px; color: #0f172a; background: #fff; font-size: 13px; }
+    h2 { margin: 0 0 4px 0; font-size: 18px; }
+    .sub { color: #475569; margin-bottom: 12px; font-size: 12px; }
+    .banner { background: #f8fafc; border: 1px solid #94a3b8; padding: 8px 10px; font-weight: 700; margin-bottom: 8px; }
+    .meta { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px 18px; border: 1px solid #cbd5e1; padding: 10px; margin-bottom: 12px; }
+    table { width: 100%; border-collapse: collapse; margin-top: 6px; }
+    th, td { border: 1px solid #94a3b8; padding: 6px 8px; text-align: left; }
+    th { background: #f8fafc; }
+    tfoot td { font-weight: 700; background: #f8fafc; }
+    .sig { display: flex; justify-content: space-between; margin-top: 56px; }
+    .sig div { width: 28%; border-top: 1px solid #334155; text-align: center; padding-top: 5px; font-size: 12px; }
+    .noprint { margin-bottom: 12px; }
+    .btn { padding: 7px 12px; border: 1px solid #94a3b8; background: #fff; border-radius: 5px; cursor: pointer; font-weight: 600; }
+    @media print { .noprint { display: none !important; } body { margin: 10px; } }
+  </style>
+</head>
+<body>
+  <div class="noprint"><button class="btn" onclick="window.print()">Print Now</button></div>
+  ${bodyHtml}
+</body>
+</html>`);
+      w.document.close();
+      w.focus();
+      setTimeout(() => w.print(), 250);
+    }
+
+    function getBagQty(r) {
+      if (r && r.bag_qty !== undefined && r.bag_qty !== null && r.bag_qty !== "") return Number(r.bag_qty) || 0;
+      try {
+        const map = JSON.parse(localStorage.getItem("emb_bags_v1") || "{}");
+        return Number(map[r.id]) || 0;
+      } catch { return 0; }
+    }
+
+    function getUnit(r) {
+      if (r && r.unit !== undefined && r.unit !== null && String(r.unit).trim() !== "") return String(r.unit).trim();
+      try {
+        const map = JSON.parse(localStorage.getItem("emb_units_v1") || "{}");
+        return String(map[r.id] || "").trim();
+      } catch { return ""; }
+    }
+
+    function natSort(a, b) {
+      return String(a || "").localeCompare(String(b || ""), undefined, { numeric: true, sensitivity: "base" });
+    }
+
+    function printStyle(styleKey) {
+      const targetKey = styleKey;
+      const issues = (state.issues || []).filter(r => ((r.style_no || "").trim() || "(Blank)") === targetKey).map(r => ({
+        typeRank: 0, label: "ISSUE", date: r.issue_date || "", challan: r.challan_no || "",
+        factory: r.factory_name || "", style: r.style_no || "", color: r.color || "", size: r.size_name || "",
+        unit: getUnit(r), qty: Number(r.qty) || 0, rej: 0
+      }));
+      const receives = (state.receives || []).filter(r => ((r.style_no || "").trim() || "(Blank)") === targetKey).map(r => ({
+        typeRank: 1, label: "RECEIVE", date: r.receive_date || "", challan: r.receive_challan_no || r.issue_challan_no || "",
+        factory: r.factory_name || "", style: r.style_no || "", color: r.color || "", size: r.size_name || "",
+        unit: "", qty: Number(r.recv_qty) || 0, rej: Number(r.rej_qty) || 0
+      }));
+
+      const rows = [...issues, ...receives].sort((a, b) =>
+        (a.typeRank - b.typeRank) || natSort(a.color, b.color) || natSort(a.size, b.size) || natSort(a.date, b.date)
+      );
+
+      const iss = rows.filter(r => r.typeRank === 0).reduce((s, r) => s + r.qty, 0);
+      const rcv = rows.filter(r => r.typeRank === 1).reduce((s, r) => s + r.qty, 0);
+      const rej = rows.filter(r => r.typeRank === 1).reduce((s, r) => s + r.rej, 0);
+      const bal = iss - rcv - rej;
+
+      const trs = rows.map(x => `
+        <tr>
+          <td><b>${x.label}</b></td>
+          <td>${esc(x.date)}</td>
+          <td>${esc(x.challan)}</td>
+          <td>${esc(x.factory)}</td>
+          <td>${esc(x.style)}</td>
+          <td>${esc(x.color)} / ${esc(x.size)}</td>
+          <td>${esc(x.unit || "-")}</td>
+          <td>${x.qty}</td>
+          <td>${x.rej}</td>
+        </tr>`).join("");
+
+      const html = `
+        <div style="display:flex;align-items:center;gap:12px;margin-bottom:8px;padding:8px 12px;border-radius:4px;background:#333e4f;color:#fff;"><img src="${LOGO_SRC}" style="height:36px;" alt="Hydroxide Knitwear Ltd" /><span style="font-size:13px;margin-left:auto;">Embroidery Style Report</span></div>
+        <div class="sub">Printed: ${new Date().toLocaleString()}</div>
+        <div class="banner">Style: ${esc(targetKey)} &nbsp;|&nbsp; Issue: ${iss} &nbsp;|&nbsp; Receive: ${rcv} &nbsp;|&nbsp; Reject: ${rej} &nbsp;|&nbsp; Balance: ${bal}</div>
+        <table>
+          <thead><tr><th>Type</th><th>Date</th><th>Challan</th><th>Factory</th><th>Style</th><th>Color/Size</th><th>Unit</th><th>Qty/Recv</th><th>Reject</th></tr></thead>
+          <tbody>${trs}</tbody>
+        </table>
+      `;
+      openPrintWindow(`Style_${targetKey}`, html);
+    }
+
+    function printIssueChallan(challanNo, issueDate, factoryName) {
+      const rows = (state.issues || []).filter(r =>
+        String(r.challan_no || "").trim() === String(challanNo || "").trim() &&
+        (!issueDate || String(r.issue_date || "") === String(issueDate || "")) &&
+        (!factoryName || String(r.factory_name || "").trim() === String(factoryName || "").trim())
+      );
+      if (!rows.length) return alert("এই চালানের কোনো ডেটা পাওয়া যায়নি।");
+
+      const first = rows[0];
+      const totalQty = rows.reduce((s, r) => s + (Number(r.qty) || 0), 0);
+      const totalBag = rows.reduce((s, r) => s + getBagQty(r), 0);
+      const uniqueStyles = [...new Set(rows.map(r => (r.style_no || "").trim()).filter(Boolean))].join(", ");
+
+      const trs = rows.slice().sort((a, b) =>
+        natSort(a.style_no, b.style_no) || natSort(a.color, b.color) || natSort(a.size_name, b.size_name)
+      ).map((r, i) => `
+        <tr>
+          <td>${i + 1}</td>
+          <td>${esc(r.style_no)}</td>
+          <td>${esc(r.color)}</td>
+          <td>${esc(r.size_name || "all")}</td>
+          <td>${Number(r.qty) || 0}</td>
+          <td>${getBagQty(r)}</td>
+          <td>${esc(getUnit(r) || "-")}</td>
+        </tr>`).join("");
+
+      const html = `
+        <div style="display:flex;align-items:center;gap:12px;margin-bottom:8px;padding:8px 12px;border-radius:4px;background:#333e4f;color:#fff;"><img src="${LOGO_SRC}" style="height:38px;" alt="Hydroxide Knitwear Ltd" /><span style="font-size:13px;font-weight:700;margin-left:auto;">EMBROIDERY ISSUE CHALLAN</span></div>
+        <div class="sub">Store Dispatch Slip &nbsp;|&nbsp; Printed: ${new Date().toLocaleString()}</div>
+        <div class="meta">
+          <div><b>Challan No:</b> ${esc(first.challan_no)}</div>
+          <div><b>Date:</b> ${esc(first.issue_date)}</div>
+          <div><b>Factory:</b> ${esc(first.factory_name)}</div>
+          <div><b>Style / Order:</b> ${esc(uniqueStyles || "-")}</div>
+          <div><b>Gate Pass:</b> ${esc(first.gate_pass || "-")}</div>
+          <div><b>Note:</b> ${esc(first.note || "-")}</div>
+        </div>
+        <div style="font-weight:700;margin:8px 0 4px 0;">Details (Style / Color / Size)</div>
+        <table>
+          <thead>
+            <tr>
+              <th style="width:45px;">SL</th>
+              <th>Style</th>
+              <th>Color</th>
+              <th style="width:85px;">Size</th>
+              <th style="width:100px;">Qty (Pcs)</th>
+              <th style="width:75px;">Bag</th>
+              <th style="width:105px;">Unit</th>
+            </tr>
+          </thead>
+          <tbody>${trs}</tbody>
+          <tfoot><tr><td colspan="4" style="text-align:right;">Total</td><td>${totalQty}</td><td>${totalBag}</td><td>-</td></tr></tfoot>
+        </table>
+        <div class="sig">
+          <div>Receive By</div>
+          <div>Checked/Store</div>
+          <div>Authorised signature</div>
+        </div>
+      `;
+      openPrintWindow(`Challan_${first.challan_no}`, html);
+    }
+
+    function renderChallans() {
+      const q = (document.getElementById("chSearch").value || "").trim().toLowerCase();
+      const df = document.getElementById("chDate").value;
+
+      const map = new Map();
+      (state.issues || []).forEach(r => {
+        const ch = String(r.challan_no || "").trim();
+        const dt = String(r.issue_date || "");
+        const fac = String(r.factory_name || "").trim();
+        const key = `${dt}__${ch}__${fac}`;
+        if (!map.has(key)) {
+          map.set(key, { date: dt, challan: ch, factory: fac, styles: new Set(), totalQty: 0, totalBag: 0, note: r.note || "" });
+        }
+        const g = map.get(key);
+        if (r.style_no) g.styles.add(String(r.style_no).trim());
+        g.totalQty += Number(r.qty) || 0;
+        g.totalBag += getBagQty(r);
+      });
+
+      const list = [...map.values()]
+        .filter(g => {
+          const matchDate = !df || g.date === df;
+          const styleStr = [...g.styles].join(" ");
+          const matchQ = !q || `${g.challan} ${g.factory} ${styleStr}`.toLowerCase().includes(q);
+          return matchDate && matchQ;
+        })
+        .sort((a, b) =>
+          natSort(a.factory, b.factory) ||
+          natSort(b.date, a.date) ||
+          natSort(b.challan, a.challan)
+        );
+
+      const tbody = document.getElementById("challanListBody");
+      if (!list.length) {
+        tbody.innerHTML = `<tr><td colspan="7">কোনো চালান পাওয়া যায়নি</td></tr>`;
+        return;
+      }
+
+      let prevFactory = null;
+      tbody.innerHTML = list.map(g => {
+        const safeCh = JSON.stringify(g.challan).replace(/"/g, "&quot;");
+        const safeDt = JSON.stringify(g.date).replace(/"/g, "&quot;");
+        const safeFac = JSON.stringify(g.factory).replace(/"/g, "&quot;");
+        const styleText = [...g.styles].sort(natSort).join(", ") || "-";
+        const isNewGroup = prevFactory !== null && prevFactory !== g.factory;
+        prevFactory = g.factory;
+        const rowStyle = isNewGroup ? ' style="border-top:2px solid #94a3b8;"' : "";
+        return `
+          <tr${rowStyle}>
+            <td>${esc(g.date)}</td>
+            <td><b>${esc(g.challan || "(Blank)")}</b></td>
+            <td><b>${esc(g.factory)}</b></td>
+            <td>${esc(styleText)}</td>
+            <td><b>${g.totalQty}</b></td>
+            <td><b>${g.totalBag}</b></td>
+            <td class="no-print">
+              <button class="btn btn-primary btn-sm" onclick="printIssueChallan(${safeCh},${safeDt},${safeFac})">Print Challan</button>
+            </td>
+          </tr>`;
+      }).join("");
+    }
+
+    function renderAll() {
+      const iss = state.issues.reduce((s, r) => s + (Number(r.qty) || 0), 0);
+      const rcv = state.receives.reduce((s, r) => s + (Number(r.recv_qty) || 0), 0);
+      const rej = state.receives.reduce((s, r) => s + (Number(r.rej_qty) || 0), 0);
+      document.getElementById("stIss").textContent = iss;
+      document.getElementById("stRcv").textContent = rcv;
+      document.getElementById("stRej").textContent = rej;
+      document.getElementById("stBal").textContent = iss - rcv - rej;
+
+      const factories = [...new Set([...state.issues.map(x => x.factory_name), ...state.receives.map(x => x.factory_name)].filter(Boolean))];
+      const styles = [...new Set([...state.issues.map(x => x.style_no), ...state.receives.map(x => x.style_no)].filter(Boolean))];
+      const challans = [...new Set(state.issues.map(x => x.challan_no).filter(Boolean))];
+      document.getElementById("dlFactories").innerHTML = factories.map(v => `<option value="${esc(v)}">`).join("");
+      document.getElementById("dlStyles").innerHTML = styles.map(v => `<option value="${esc(v)}">`).join("");
+      document.getElementById("dlChallans").innerHTML = challans.map(v => `<option value="${esc(v)}">`).join("");
+
+      const byParty = {}, byStyle = {};
+      state.issues.forEach(r => {
+        byParty[r.factory_name] ??= { iss: 0, rcv: 0, rej: 0 }; byParty[r.factory_name].iss += Number(r.qty) || 0;
+        byStyle[r.style_no] ??= { iss: 0, rcv: 0, rej: 0 }; byStyle[r.style_no].iss += Number(r.qty) || 0;
+      });
+      state.receives.forEach(r => {
+        byParty[r.factory_name] ??= { iss: 0, rcv: 0, rej: 0 }; byParty[r.factory_name].rcv += Number(r.recv_qty) || 0; byParty[r.factory_name].rej += Number(r.rej_qty) || 0;
+        byStyle[r.style_no] ??= { iss: 0, rcv: 0, rej: 0 }; byStyle[r.style_no].rcv += Number(r.recv_qty) || 0; byStyle[r.style_no].rej += Number(r.rej_qty) || 0;
+      });
+
+      document.getElementById("partySum").innerHTML = Object.entries(byParty).map(([k, v]) =>
+        `<tr><td>${esc(k)}</td><td>${v.iss}</td><td>${v.rcv}</td><td>${v.rej}</td><td><b>${v.iss - v.rcv - v.rej}</b></td></tr>`
+      ).join("") || `<tr><td colspan="5">ডেটা নেই</td></tr>`;
+
+      document.getElementById("styleSum").innerHTML = Object.entries(byStyle).map(([k, v]) =>
+        `<tr><td>${esc(k)}</td><td>${v.iss}</td><td>${v.rcv}</td><td>${v.rej}</td><td><b>${v.iss - v.rcv - v.rej}</b></td></tr>`
+      ).join("") || `<tr><td colspan="5">ডেটা নেই</td></tr>`;
+
+      renderRecords();
+      renderChallans();
+    }
+
+    function renderRecords() {
+      const q = (document.getElementById("qSearch").value || "").trim().toLowerCase();
+      const df = document.getElementById("qDate").value;
+
+      const issues = (state.issues || []).map(r => ({
+        type: "issue",
+        typeRank: 0,
+        label: "ISSUE",
+        date: r.issue_date || "",
+        challan: r.challan_no || "",
+        factory: r.factory_name || "",
+        style: r.style_no || "",
+        color: r.color || "",
+        size: r.size_name || "",
+        unit: getUnit(r),
+        cs: `${r.color || ""} / ${r.size_name || ""}`,
+        qty: Number(r.qty) || 0,
+        rej: 0,
+        id: r.id
+      }));
+
+      const receives = (state.receives || []).map(r => ({
+        type: "receive",
+        typeRank: 1,
+        label: "RECEIVE",
+        date: r.receive_date || "",
+        challan: r.receive_challan_no || r.issue_challan_no || "",
+        factory: r.factory_name || "",
+        style: r.style_no || "",
+        color: r.color || "",
+        size: r.size_name || "",
+        unit: "",
+        cs: `${r.color || ""} / ${r.size_name || ""}`,
+        qty: Number(r.recv_qty) || 0,
+        rej: Number(r.rej_qty) || 0,
+        id: r.id
+      }));
+
+      const filtered = [...issues, ...receives].filter(x => {
+        const matchDate = !df || x.date === df;
+        const matchQuery = !q || `${x.challan} ${x.factory} ${x.style} ${x.cs} ${x.unit}`.toLowerCase().includes(q);
+        return matchDate && matchQuery;
+      });
+
+      const container = document.getElementById("recContainer");
+      if (!filtered.length) {
+        container.innerHTML = `<div class="style-block"><div class="style-banner"><span>রেকর্ড নেই</span></div></div>`;
+        return;
+      }
+
+      const groups = {};
+      filtered.forEach(x => {
+        const key = (x.style || "").trim() || "(Blank)";
+        groups[key] ??= [];
+        groups[key].push(x);
+      });
+
+      const sortedStyles = Object.keys(groups).sort(natSort);
+
+      const html = sortedStyles.map(styleKey => {
+        const rows = groups[styleKey].slice().sort((a, b) =>
+          (a.typeRank - b.typeRank) ||
+          natSort(a.color, b.color) ||
+          natSort(a.size, b.size) ||
+          natSort(a.date, b.date)
+        );
+
+        const iss = rows.filter(r => r.type === "issue").reduce((s, r) => s + r.qty, 0);
+        const rcv = rows.filter(r => r.type === "receive").reduce((s, r) => s + r.qty, 0);
+        const rej = rows.filter(r => r.type === "receive").reduce((s, r) => s + r.rej, 0);
+        const bal = iss - rcv - rej;
+
+        const safeStyle = JSON.stringify(styleKey).replace(/"/g, "&quot;");
+
+        const bodyRows = rows.map(x => `
+          <tr${x.type === "receive" ? ' class="row-recv"' : ""}>
+            <td><b>${x.label}</b></td>
+            <td>${esc(x.date)}</td>
+            <td>${esc(x.challan)}</td>
+            <td>${esc(x.factory)}</td>
+            <td>${esc(x.style)}</td>
+            <td>${esc(x.cs)}</td>
+            <td>${esc(x.unit || "-")}</td>
+            <td>${x.qty}</td>
+            <td>${x.rej}</td>
+          </tr>`).join("");
+
+        return `
+          <div class="style-block">
+            <div class="style-banner">
+              <span>Style: ${esc(styleKey)} &nbsp;|&nbsp; Issue: ${iss} &nbsp;|&nbsp; Receive: ${rcv} &nbsp;|&nbsp; Reject: ${rej} &nbsp;|&nbsp; Balance: ${bal}</span>
+              <button class="btn btn-outline btn-sm no-print" onclick="printStyle(${safeStyle})">Print Style</button>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Type</th><th>Date</th><th>Challan</th><th>Factory</th><th>Style</th><th>Color/Size</th><th>Unit</th><th>Qty/Recv</th><th>Reject</th>
+                  </tr>
+                </thead>
+                <tbody>${bodyRows}</tbody>
+              </table>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      container.innerHTML = html;
+    }
+
+    function exportCSV() {
+      let csv = "\uFEFFType,Date,Challan,Factory,Style,Color,Size,Unit,Qty/Recv,Bag,Reject\n";
+      state.issues.forEach(r => csv += `ISSUE,${r.issue_date},"${r.challan_no}","${r.factory_name}","${r.style_no}","${r.color}","${r.size_name}","${getUnit(r)}",${r.qty},${getBagQty(r)},0\n`);
+      state.receives.forEach(r => csv += `RECEIVE,${r.receive_date},"${r.receive_challan_no}","${r.factory_name}","${r.style_no}","${r.color}","${r.size_name}","",${r.recv_qty},0,${r.rej_qty}\n`);
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8;" }));
+      a.download = "embroidery_cloud.csv";
+      a.click();
+    }
+
+    applyAuthUI();
+    syncAll();
+
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./sw.js").catch(() => {});
+      });
+    }
+  </script>
+</body>
+</html>
